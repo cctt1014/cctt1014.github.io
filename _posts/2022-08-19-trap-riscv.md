@@ -24,12 +24,12 @@ During user-mode program execution, unexpected events (exceptions or interrupts)
 
 Any control transfer raised from an unprivileged mode (i.e., user/application mode) to the operating system can be considered a trap.
 
-| Type           | Detailed Description                                                                                                                         | Execution terminates?                 | Software is oblivious? | Handled by environment? |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | ---------------------- | ----------------------- |
-| Contained Trap | Visible to, and handled by, the software running in the environment                                                                          | No                                    | No                     | No                      |
-| Requested Trap | Synchronous request from software to the execution environment (_e.g., a system call_)                                                       | Maybe (when termination is requested) | No                     | Yes                     |
+| Type           | Detailed Description                                                                                                                          | Execution terminates?                 | Software is oblivious? | Handled by environment? |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | ---------------------- | ----------------------- |
+| Contained Trap | Visible to, and handled by, the software running in the environment                                                                           | No                                    | No                     | No                      |
+| Requested Trap | Synchronous request from software to the execution environment (_e.g., a system call_)                                                        | Maybe (when termination is requested) | No                     | Yes                     |
 | Invisible Trap | Handled transparently by the execution environment; execution resumes normally after the trap is handled (_e.g., handling device interrupts_) | No                                    | Yes                    | Yes                     |
-| Fatal Trap     | A fatal failure that causes the execution environment to terminate execution                                                                 | Yes                                   | Maybe                  | Yes                     |
+| Fatal Trap     | A fatal failure that causes the execution environment to terminate execution                                                                  | Yes                                   | Maybe                  | Yes                     |
 
 ### 1.2. Exception and Interrupt
 

@@ -14,7 +14,9 @@
     {% else %}
       {% assign org_first = false %}
     {% endif %}
-    <h2 id="{{ key }}" class="home-section"><span>{{ key | capitalize }}</span></h2>
+    <h2 id="{{ key }}" class="home-section">
+      <span>{{ key | capitalize }}</span>
+    </h2>
     <ol class="home-entries{% if org_first %} home-entries--org-first{% endif %}">
       {% for e in entries %}
         {% assign dates = e.dates | append: '' %}
@@ -24,7 +26,8 @@
         <li class="home-entry">
           <div class="home-entry-dates">
             {% if dates contains 'Present' %}
-              {{ dates | remove: 'Present' }}<span class="home-entry-now">Present</span>
+              {{ dates | remove: 'Present' -}}
+              <span class="home-entry-now">Present</span>
             {% else %}
               {{ dates }}
             {% endif %}
@@ -37,7 +40,9 @@
               <div class="home-entry-title">{{ e.title }}</div>
               <div class="home-entry-org">{{ org_html | strip }}</div>
             {% endif %}
-            {% if e.note %}<div class="home-entry-note">{{ e.note }}</div>{% endif %}
+            {% if e.note %}
+              <div class="home-entry-note">{{ e.note }}</div>
+            {% endif %}
           </div>
         </li>
       {% endfor %}

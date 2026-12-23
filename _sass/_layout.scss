@@ -63,7 +63,6 @@ html {
   scroll-behavior: smooth;
 }
 
-
 // Homepage section headings (Publications / Experience / Education / Honors /
 // Service / Latest Posts): title over a thin rule, with a short accent stroke
 // in the theme color under the start of the title.
@@ -148,7 +147,9 @@ h2.home-section {
       background-size: 0 1px;
       background-position: 0 100%;
       background-repeat: no-repeat;
-      transition: background-size 0.2s ease, color 0.2s ease;
+      transition:
+        background-size 0.2s ease,
+        color 0.2s ease;
 
       &:hover {
         color: var(--global-theme-color);

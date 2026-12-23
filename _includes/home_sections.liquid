@@ -1,0 +1,46 @@
+{% comment %}
+  Experience / Education / Honors / Service sections for the homepage.
+  Data: _data/home.yml. One CV-style row per entry with the dates in a left column.
+  - experience, education: organization first (bold), then the role/degree
+  - honors, service: title first (bold), then the organization
+{% endcomment %}
+{% assign home = site.data.home %}
+{% assign sections = 'experience,education,honors,service' | split: ',' %}
+{% for key in sections %}
+  {% assign entries = home[key] %}
+  {% if entries and entries.size > 0 %}
+    {% if key == 'experience' or key == 'education' %}
+      {% assign org_first = true %}
+    {% else %}
+      {% assign org_first = false %}
+    {% endif %}
+    <h2 id="{{ key }}" class="home-section"><span>{{ key | capitalize }}</span></h2>
+    <ol class="home-entries{% if org_first %} home-entries--org-first{% endif %}">
+      {% for e in entries %}
+        {% assign dates = e.dates | append: '' %}
+        {% capture org_html %}
+          {%- if e.url -%}<a href="{{ e.url }}" target="_blank" rel="noopener">{{ e.org }}</a>{%- else -%}{{ e.org }}{%- endif -%}
+        {% endcapture %}
+        <li class="home-entry">
+          <div class="home-entry-dates">
+            {% if dates contains 'Present' %}
+              {{ dates | remove: 'Present' }}<span class="home-entry-now">Present</span>
+            {% else %}
+              {{ dates }}
+            {% endif %}
+          </div>
+          <div class="home-entry-main">
+            {% if org_first %}
+              <div class="home-entry-org">{{ org_html | strip }}</div>
+              <div class="home-entry-title">{{ e.title }}</div>
+            {% else %}
+              <div class="home-entry-title">{{ e.title }}</div>
+              <div class="home-entry-org">{{ org_html | strip }}</div>
+            {% endif %}
+            {% if e.note %}<div class="home-entry-note">{{ e.note }}</div>{% endif %}
+          </div>
+        </li>
+      {% endfor %}
+    </ol>
+  {% endif %}
+{% endfor %}

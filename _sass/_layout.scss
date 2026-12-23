@@ -56,3 +56,146 @@ body.sticky-bottom-footer {
 *****************************************************************************/
 
 // TODO: redefine projects layout.
+
+// Homepage sections reached from navbar tabs: smooth scroll, and keep the
+// heading clear of the fixed navbar when jumping to it.
+html {
+  scroll-behavior: smooth;
+}
+
+
+// Homepage section headings (Publications / Experience / Education / Honors /
+// Service / Latest Posts): title over a thin rule, with a short accent stroke
+// in the theme color under the start of the title.
+h2.home-section {
+  position: relative;
+  scroll-margin-top: 70px;
+  font-size: 1.4rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  margin: 2.25rem 0 0.5rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--global-divider-color);
+
+  &::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -1px;
+    width: 2.25rem;
+    height: 2px;
+    background: var(--global-theme-color);
+  }
+
+  > a:hover {
+    text-decoration: none;
+  }
+}
+
+// Experience / Education / Honors / Service (_includes/home_sections.liquid)
+.home-entries {
+  list-style: none;
+  margin: 0 0 1.5rem;
+  padding: 0;
+
+  .home-entry {
+    display: grid;
+    grid-template-columns: 7.5rem 1fr;
+    column-gap: 1.25rem;
+    padding: 0.35rem 0;
+    line-height: 1.45;
+    align-items: baseline;
+  }
+
+  .home-entry + .home-entry {
+    border-top: 1px dashed var(--global-divider-color);
+  }
+
+  .home-entry-dates {
+    font-size: 0.88rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
+    font-weight: 500;
+    color: var(--global-text-color);
+    white-space: nowrap;
+  }
+
+  .home-entry-now {
+    color: var(--global-theme-color);
+    font-weight: 600;
+  }
+
+  // title and organization share one line (wrapping only when too long)
+  .home-entry-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.6rem;
+  }
+
+  .home-entry-title {
+    font-weight: 600;
+  }
+
+  .home-entry-org {
+    font-size: 0.95rem;
+    color: var(--global-text-color-light);
+
+    a {
+      color: inherit;
+      text-decoration: none;
+      background-image: linear-gradient(currentColor, currentColor);
+      background-size: 0 1px;
+      background-position: 0 100%;
+      background-repeat: no-repeat;
+      transition: background-size 0.2s ease, color 0.2s ease;
+
+      &:hover {
+        color: var(--global-theme-color);
+        background-size: 100% 1px;
+      }
+    }
+  }
+
+  .home-entry-note {
+    color: var(--global-text-color-light);
+
+    &::before {
+      content: "·";
+      margin-right: 0.4rem;
+    }
+  }
+
+  // post titles on the homepage: themed link, underline on hover
+  .home-entry-link {
+    color: var(--global-text-color);
+
+    &:hover {
+      color: var(--global-theme-color);
+      text-decoration: none;
+    }
+  }
+
+  // Experience / Education: organization and dates carry the row
+  &.home-entries--org-first {
+    .home-entry-org {
+      order: 0;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--global-text-color);
+    }
+
+    .home-entry-title {
+      font-weight: 400;
+      font-style: italic;
+      color: var(--global-text-color);
+    }
+  }
+
+  // phones: dates above the entry
+  @media (max-width: 575.98px) {
+    .home-entry {
+      grid-template-columns: 1fr;
+    }
+  }
+}

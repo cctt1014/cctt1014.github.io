@@ -1,0 +1,57 @@
+# Compact sections shown on the homepage (_includes/home_sections.liquid).
+# Overview only (role, organization, dates): the full details live in the resume PDF.
+
+experience:
+  - title: Research Assistant
+    org: NEIS Lab, Purdue University
+    url: https://engineering.purdue.edu/neis/
+    dates: 2024 – Present
+
+  - title: ASIC Design Engineer
+    org: OmniVision Technologies
+    url: https://www.ovt.com/
+    dates: 2022 – 2024
+
+  - title: AI Scientist Intern
+    org: Pensees
+    url: https://www.pensees.sg/
+    dates: "2020"
+
+education:
+  - title: Ph.D. in Electrical and Computer Engineering
+    org: Purdue University
+    url: https://www.purdue.edu/
+    dates: 2024 – Present
+
+  - title: B.Eng. in Computer Engineering
+    org: National University of Singapore
+    url: https://nus.edu.sg/
+    dates: 2018 – 2022
+
+honors:
+  - title: DAC Young Fellowship
+    org: Design Automation Conference (DAC)
+    dates: "2026"
+
+  - title: DAC Young Fellowship & Emerging Contributor Award
+    org: Design Automation Conference (DAC)
+    dates: "2025"
+
+  - title: Dean's List
+    org: National University of Singapore
+    dates: 2019 – 2020
+
+  - title: Science & Technology Undergraduate Scholarship
+    org: National University of Singapore
+    dates: 2018 – 2022
+
+service:
+  - title: Web Co-Chair
+    org: ISLPED 2027
+    url: https://islped.org/2027/committee/
+    dates: "2027"
+
+  - title: Student Volunteer
+    org: SOSP 2021
+    url: https://sosp2021.mpi-sws.org/organizers.html
+    dates: "2021"

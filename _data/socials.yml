@@ -1,8 +1,11 @@
 # this file contains the social media links and usernames of the author
 # the socials will be displayed in the order they are defined here
 # for more information, please refer to the documentation of jekyll-socials plugin: https://github.com/george-gca/jekyll-socials
-cv_pdf: /assets/pdf/example_pdf.pdf # path to your CV PDF file
 email: chen5242@purdue.edu # your email address
+github_username: cctt1014 # your GitHub user name
+linkedin_username: tongchen5242 # your LinkedIn user name
+# orcid_id: 0000-0000-0000-0000 # your ORCID ID
+cv_pdf: /assets/pdf/TongChen_Resume.pdf # path to your CV PDF file
 # inspirehep_id: 1010907 # Inspire HEP author ID
 # rss_icon: true # comment this line to hide the RSS icon
 # scholar_userid: qc6CJjYAAAAJ # your Google Scholar ID

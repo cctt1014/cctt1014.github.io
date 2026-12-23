@@ -52,6 +52,26 @@ i.iconlocation {
   font-size: 0.8rem;
 }
 
+// Give the date/location column enough room so the date badge and long
+// locations (e.g. "West Lafayette, Indiana") don't overlap the entry title.
+@media (min-width: 576px) {
+  .list-group-item > .row > .date-column {
+    flex: 0 0 120px;
+    width: 120px;
+    max-width: 120px;
+
+    p.location {
+      white-space: normal;
+    }
+  }
+
+  .list-group-item > .row > .date-column + div {
+    flex: 1 1 0;
+    max-width: none;
+    min-width: 0;
+  }
+}
+
 i.iconinstitution {
   color: var(--global-theme-color);
   font-size: 0.95rem;

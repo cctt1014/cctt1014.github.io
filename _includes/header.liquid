@@ -100,14 +100,22 @@
               {% else %}
                 {% assign parent_link = p.permalink | remove: 'index.html' %}
                 <li class="nav-item {% if page.url contains parent_link %}active{% endif %}">
-                  {%- if p.permalink contains '://' -%}
+                  {%- assign new_tab = false -%}
+                  {%- if p.nav_anchor -%}
+                    {%- comment -%} Tab jumps to a section on the homepage instead of a separate page {%- endcomment -%}
+                    {%- assign url = '/#' | append: p.nav_anchor -%}
+                  {%- elsif p.nav_url -%}
+                    {%- comment -%} Tab links straight to a file/URL (e.g. the resume PDF), opened in a new tab {%- endcomment -%}
+                    {%- assign url = p.nav_url -%}
+                    {%- assign new_tab = true -%}
+                  {%- elsif p.permalink contains '://' -%}
                     {%- assign url = p.permalink -%}
                   {%- elsif p.permalink contains '/blog/' -%}
                     {%- assign url = '/blog/' -%}
                   {%- else -%}
                     {%- assign url = p.url -%}
                   {%- endif %}
-                  <a class="nav-link" href="{{ url | relative_url }}">
+                  <a class="nav-link" href="{{ url | relative_url }}"{% if new_tab %} target="_blank" rel="noopener"{% endif %}>
                     {{- p.title }}
                     {% if page.url contains p.url %}
                       <span class="sr-only">(current)</span>

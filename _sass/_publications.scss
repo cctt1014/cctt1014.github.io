@@ -186,3 +186,13 @@
 .citation-number {
   color: var(--global-theme-color);
 }
+
+// "Coming Soon" badge: theme-aware text color for readable contrast in light and dark mode
+.publications ol.bibliography li .abbr abbr[style*="--upcoming-badge-color"] {
+  color: var(--upcoming-badge-text-color) !important;
+
+  div,
+  a {
+    color: var(--upcoming-badge-text-color) !important;
+  }
+}

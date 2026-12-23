@@ -48,20 +48,39 @@ layout: default
       {% include news.liquid limit=true %}
     {% endif %}
 
-    <!-- Latest posts -->
-    {% if page.latest_posts and page.latest_posts.enabled %}
-      <h2>
-        <a href="{{ '/blog/' | relative_url }}" style="color: inherit">latest posts</a>
-      </h2>
-      {% include latest_posts.liquid %}
-    {% endif %}
-
     <!-- Selected papers -->
     {% if page.selected_papers %}
-      <h2>
-        <a href="{{ '/publications/' | relative_url }}" style="color: inherit">selected publications</a>
+      <h2 id="publications" class="home-section">
+        <a href="{{ '/publications/' | relative_url }}" style="color: inherit">Publications</a>
       </h2>
       {% include selected_papers.liquid %}
+    {% endif %}
+
+    <!-- Experience / Education / Honors (from _data/home.yml) -->
+    {% include home_sections.liquid %}
+
+    <!-- Latest posts -->
+    {% if page.latest_posts and page.latest_posts.enabled %}
+      <h2 id="blog" class="home-section">
+        <a href="{{ '/blog/' | relative_url }}" style="color: inherit">Latest Posts</a>
+      </h2>
+      {% assign latest_posts_limit = page.latest_posts.limit | default: 3 %}
+      <ol class="home-entries">
+        {% for item in site.posts limit: latest_posts_limit %}
+          <li class="home-entry">
+            <div class="home-entry-dates">{{ item.date | date: '%b %Y' }}</div>
+            <div class="home-entry-main">
+              <div class="home-entry-title">
+                {% if item.redirect contains '://' %}
+                  <a class="home-entry-link" href="{{ item.redirect }}" target="_blank" rel="noopener">{{ item.title }}</a>
+                {% else %}
+                  <a class="home-entry-link" href="{{ item.url | relative_url }}">{{ item.title }}</a>
+                {% endif %}
+              </div>
+            </div>
+          </li>
+        {% endfor %}
+      </ol>
     {% endif %}
 
     <!-- Social -->

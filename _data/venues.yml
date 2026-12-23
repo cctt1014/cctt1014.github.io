@@ -7,3 +7,6 @@
 
 "Vision":
   color: "#009f36"
+
+"Coming Soon’27":
+  color: "var(--upcoming-badge-color)"

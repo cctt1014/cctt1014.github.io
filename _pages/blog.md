@@ -1,9 +1,10 @@
 ---
 layout: default
 permalink: /blog/
-title: blog
-nav: true
-nav_order: 1
+title: Blog
+nav: false
+nav_order: 3
+nav_anchor: blog # navbar tab jumps to this section on the homepage
 pagination:
   enabled: true
   collection: posts

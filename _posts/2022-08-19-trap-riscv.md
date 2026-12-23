@@ -1,111 +1,142 @@
 ---
-title: Trap handling under RISC-V Architecture 
+layout: post
+title: Trap handling under RISC-V Architecture
 date: 2022-08-19 10:20:48
+description: How exceptions and interrupts are handled in RISC-V, from trap entry to mret.
 tags: RISC-V
-copyright: true
+categories: computer-architecture
+toc:
+  sidebar: left
+mermaid:
+  enabled: true
+  zoomable: true
 ---
 
-# **1. Overview**
-During user mode program execution, unexpected events, exceptions or interruptions, may occur, leading to a trap. This post's goal is to provide a general view of how the trap is handled, and this section will provide an outline of key concepts. You can skip forward to the next section if you'd rather start with something practical.
+## 1. Overview
 
-## 1.1. Trap
-> The transfer of control to a trap handler caused by either an exception or an interrupt. 
----- RISC-V Spec Volume 2^[1]
+During user-mode program execution, unexpected events (exceptions or interrupts) may occur, leading to a trap. This post gives a general view of how a trap is handled. This section outlines the key concepts; feel free to skip to the next section if you'd rather start with something practical.
 
-Any control transfer raised from unprivileged mode (ie. user/application mode) to the operating system can be considered as a trap.
+### 1.1. Trap
 
-| Type  |  Detailed Description | Execution terminates?  | Software is oblivious?  | Handled by environment?  |
-|---|---|---|---|---|
-| Contained Trap | Being visible and handled by the software in the environment | No  | No  | No  |
-|  Requested Trap | Synchronous action request from software to the environment (*eg. System call which removes the hart*)  | Maybe (when termination is requested)  | No  | Yes  |
-| Invisible Trap | Handled transparently by the execution environment and execution resumes normally after the trap is handled (*eg.handling device interrupts*) | No  | Yes  | Yes  |
-| Fatal Trap |  fatal failure and causes the execution environment to terminate execution  | Yes  | Maybe  | Yes  |
+> The transfer of control to a trap handler caused by either an exception or an interrupt.
+>
+> — RISC-V Spec Volume 2[^spec]
 
-## 1.2. Exception and Interrupt  
-Exception: Asynchronous, program-initiated unexpected events raised within the processor (associated with instructions) which disrupt program execution. *e.g. Divide by zero, Undefined function*
+Any control transfer raised from an unprivileged mode (i.e., user/application mode) to the operating system can be considered a trap.
 
-Interrupt: Asynchronous, device-initiated events from user to the OS. Most interrupts are external while there are still a few internal interrupts under RISC-V architecture. *e.g. Clock tick, network packet*
+| Type           | Detailed Description                                                                                                                         | Execution terminates?                 | Software is oblivious? | Handled by environment? |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- | ---------------------- | ----------------------- |
+| Contained Trap | Visible to, and handled by, the software running in the environment                                                                          | No                                    | No                     | No                      |
+| Requested Trap | Synchronous request from software to the execution environment (_e.g., a system call_)                                                       | Maybe (when termination is requested) | No                     | Yes                     |
+| Invisible Trap | Handled transparently by the execution environment; execution resumes normally after the trap is handled (_e.g., handling device interrupts_) | No                                    | Yes                    | Yes                     |
+| Fatal Trap     | A fatal failure that causes the execution environment to terminate execution                                                                 | Yes                                   | Maybe                  | Yes                     |
 
-Interrupts and exceptions are **precise** when it is clearly associated with specific instructions^[2]. Therefore, all instructions before the faulty instructions could be completely executed with the faulty instruction address stored in SEPC/MEPC (will be elaborated in 2. RISC-V Implementation). **Imprecise** interrupts and exceptions are not associated with instructions, the faulty instruction will be determined by operating system. Consequently, The address stored in SEPC/MEPC is from the latest instruction in the pipeline.
+### 1.2. Exception and Interrupt
 
+**Exception:** synchronous, program-initiated unexpected events raised within the processor. They are associated with a specific instruction and disrupt program execution. _e.g., divide by zero, illegal instruction_
 
-# **2. Trap Handling Implementation**
+**Interrupt:** asynchronous, device-initiated events that are delivered to the processor and handled by the OS. Most interrupts are external, though RISC-V also defines a few internal ones (e.g., timer and software interrupts). _e.g., clock tick, network packet_
 
-## 2.1. CSR - Control/Status Register
-To assist the trap handling, a subset of CSRs is utilized to record the trap-related information *(e.g. The cause of trap)*. In this section, CSRs related to trap handling will be listed. Detailed introduction for CSR can be found in [RISC-V Spec Volume 2](https://riscv.org/technical/specifications/).
+Interrupts and exceptions are **precise** when they are clearly associated with a specific instruction[^patterson]. In that case, all instructions before the faulting instruction complete, and the address of the faulting instruction is stored in SEPC/MEPC (elaborated in Section 2). **Imprecise** interrupts and exceptions are not associated with a specific instruction, so the faulting instruction has to be determined by the operating system; the address stored in SEPC/MEPC is then that of the latest instruction in the pipeline.
 
-Note that in RISC-V, each mode has its own set of CSRs (M: Machine; S: Supervisor; U: User/Application), and the bit width of CSR is determined by XLEN macro which has various configurations.
-*e.g. MEPC is for M-mode and SEPC is for S-mode. MXLEN for M-mode.*
+## 2. Trap Handling Implementation
 
-CSRs relevant to trap handling in this post can be found at the end. Let's trace through the handlers to see how RISC-V handling those unexpected events! 
+### 2.1. CSR - Control/Status Register
 
+To assist trap handling, a subset of CSRs records trap-related information _(e.g., the cause of the trap)_. The CSRs related to trap handling are listed in [Section 2.4](#24-relevant-csrs-list). A detailed introduction to CSRs can be found in the [RISC-V Spec Volume 2](https://riscv.org/technical/specifications/).
 
-## 2.2. Basic Trap Handling Process
+Note that in RISC-V, each privilege mode has its own set of CSRs (M: Machine; S: Supervisor; U: User/Application), and the bit width of a CSR is determined by the XLEN parameter, which has several configurations.
+_e.g., MEPC is for M-mode and SEPC is for S-mode; MXLEN is the XLEN of M-mode._
 
-In general, trap handling begins with its trap entry, which functions like an entrance to the "trap handling" park. The trap entry label is written in assembly code, while the handler is written in C. When the control is transfered to OS (ie. trap triggered), the program counter pointed to the address labeled **trap entry** in assembly.
+Let's trace through the handlers to see how RISC-V handles those unexpected events!
 
-**Sample code for trap handler in machine mode** is shown below^[3].
+### 2.2. Basic Trap Handling Process
 
-RISC-V Assembly interrupt handler to Push and Pop register file
-``` assembly
+In general, trap handling begins at the trap entry, which works like the entrance to the "trap handling" park. The trap entry is written in assembly, while the handler itself is written in C. When control is transferred to the OS (i.e., a trap is triggered), the program counter jumps to the address labeled **trap_entry**.
+
+**Sample code for a machine-mode trap handler** is shown below[^sifive].
+
+RISC-V assembly interrupt handler that pushes and pops the register file:
+
+```nasm
   .align 2
   .global trap_entry
 trap_entry:
   addi sp, sp, -16*REGBYTES
-  //store ABI Caller Registers
+  // store ABI caller-saved registers
   STORE x1, 0*REGBYTES(sp)
   STORE x5, 2*REGBYTES(sp)
-    …
+    ...
   STORE x30, 14*REGBYTES(sp)
   STORE x31, 15*REGBYTES(sp)
- //call C Code Handler
+  // call the C handler
   call handle_trap
- //restore ABI Caller Registers
+  // restore ABI caller-saved registers
   LOAD x1, 0*REGBYTES(sp)
   LOAD x5, 2*REGBYTES(sp)
-    …
+    ...
   LOAD x30, 14*REGBYTES(sp)
   LOAD x31, 15*REGBYTES(sp)
   addi sp, sp, 16*REGBYTES
   mret
 ```
 
-C Code Handler determines interrupt cause and branches to the appropriate function 
+The C handler determines the cause of the trap and branches to the appropriate function:
+
 ```c
 void handle_trap() {
     unsigned long mcause = read_csr(mcause);
     if (mcause & MCAUSE_INT) {
-        //mask interrupt bit and branch to handler
-        isr_handler[mcause & MCAUSE_CAUSE] ();
+        // mask the interrupt bit and branch to the interrupt handler
+        isr_handler[mcause & MCAUSE_CAUSE]();
     } else {
-        //branch to handler
+        // branch to the exception handler
         exception_handler[mcause]();
     }
- }
- //write trap_entry address to mtvec  
- write_csr(mtvec, ((unsigned long)&trap_entry)); 
+}
+
+void init_traps() {
+    // write the trap_entry address to mtvec
+    write_csr(mtvec, ((unsigned long)&trap_entry));
+}
 ```
 
-After getting to the "trap handling" park, to preserve user registers' values before the content switching, they are stored into the kernel stack. After getting into the handle_trap() function in C, the cause of the trap is identified based on the value in CSR **mcause**. According to the type of cause, specific handler is called to further handle the trap. When the handler program is done, control is passed back to assembly side to restore the values in user registers. Finally, **mret** instruction is used to go back to user mode execution.
+After entering the "trap handling" park, the user registers are saved to the kernel stack so their values survive the context switch. Inside `handle_trap()`, the cause of the trap is identified from the value in CSR **mcause**, and a specific handler is called based on that cause. When the handler finishes, control returns to the assembly side, which restores the user registers. Finally, the **mret** instruction returns to user-mode execution.
 
-![Trap Handling Flow](/images/trap_flow.png)
+```mermaid
+flowchart TD
+    A["User program running"] -->|"exception or interrupt"| B["Trap: PC ← mtvec"]
+    B --> C["trap_entry (assembly):<br/>save registers to stack"]
+    C --> D["handle_trap() (C):<br/>read mcause"]
+    D -->|"interrupt bit = 1"| E["isr_handler[cause]()"]
+    D -->|"interrupt bit = 0"| F["exception_handler[cause]()"]
+    E --> G["Restore registers from stack"]
+    F --> G
+    G --> H["mret: PC ← mepc"]
+    H --> A
+```
 
-## 2.3. Variations
-The description of the handling process above is pretty generic, and many detailed configurations of the process are varied. For instance, CSR **mtvec** is holding the base address of the trap entry and configuring the way to access trap handler. When it in direct mode (MODE 0), all exceptions set pc to BASE. When it is vectored mode (MODE 1), asynchronous interrupts set pc to BASE+4×cause. One more example, return instruction **mret** may not jump back to user mode, as it can also switch to another privileged mode based on configuration.
+### 2.3. Variations
 
-Maybe I will further edit this post one day to introduce more about it or you can checkout those trap-related CSRs in [RISC-V Spec Volume 2](https://riscv.org/technical/specifications/) to explore :D
+The process described above is fairly generic, and many details vary with configuration. For instance, CSR **mtvec** holds the base address of the trap entry and configures how the trap handler is reached. In direct mode (MODE 0), all traps set the PC to BASE. In vectored mode (MODE 1), asynchronous interrupts set the PC to BASE + 4×cause, while exceptions still go to BASE. As another example, the return instruction **mret** does not necessarily return to user mode; it returns to the privilege mode recorded when the trap was taken (the MPP field of mstatus).
 
-## 2.4. Relevant CSRs List
-- Cause Register (**mcause**/**scause**): The highest bit (mcause[XLEN-1]) indicates this is caused by exception (0) or interrupt (1). The rest of bits (mcause[XLEN-2:0]) are holding the cause of the trap.
-- Trap-Vector Base-Address Register (**mtvec**/**stvec**): read/write register that holds trap vector configuration, consisting of a vector base address (BASE) and a vector mode (MODE).
-- Machine Exception Program Counter (**mepc**/**sepc**): Holds the address of the instruction which will be executed after current trap handling.
+Maybe one day I will extend this post to cover more of these details. In the meantime, you can check out the trap-related CSRs in the [RISC-V Spec Volume 2](https://riscv.org/technical/specifications/) to explore :D
 
-# **3. References**
-[1] [Volume 1/2, RISC-V Spec](https://riscv.org/technical/specifications/)
-[2] [Computer Organization and Design - The Hardware/Software Interface: RISC-V Edition](https://www.cs.sfu.ca/~ashriram/Courses/CS295/assets/books/HandP_RISCV.pdf)
-[3] [An Introduction to the RISC-V Architecture (Online Slides by SiFive) ](https://cdn2.hubspot.net/hubfs/3020607/An%20Introduction%20to%20the%20RISC-V%20Architecture.pdf)
+### 2.4. Relevant CSRs List
 
-# **4. Helpful Links**
- [Cornell CompArch lecture slides](http://www.cs.cornell.edu/courses/cs316/2007fa/Lectures/Lec21_Interrupts_web.pdf)
-[RISC-V Exception and Interrupt implementation (Blog by Lee)](https://mullerlee.cyou/2020/07/09/riscv-exception-interrupt/)
-[All Aboard, Part 7: Entering and Exiting the Linux Kernel on RISC-V](https://www.sifive.com/blog/all-aboard-part-7-entering-and-exiting-the-linux-kernel-on-risc-v)
+- **Cause Register (mcause/scause):** the highest bit (mcause[XLEN-1]) indicates whether the trap was caused by an exception (0) or an interrupt (1). The remaining bits (mcause[XLEN-2:0]) hold the cause code.
+- **Trap-Vector Base-Address Register (mtvec/stvec):** a read/write register that holds the trap vector configuration, consisting of a vector base address (BASE) and a vector mode (MODE).
+- **Exception Program Counter (mepc/sepc):** holds the address of the instruction that was interrupted or that raised the exception; **mret**/**sret** jumps back to this address. (For an `ecall`, the handler advances it by 4 so execution resumes after the call.)
+
+## 3. Helpful Links
+
+- [Cornell CompArch lecture slides](http://www.cs.cornell.edu/courses/cs316/2007fa/Lectures/Lec21_Interrupts_web.pdf)
+- [RISC-V Exception and Interrupt implementation (Blog by Lee)](https://mullerlee.cyou/2020/07/09/riscv-exception-interrupt/)
+
+## References
+
+[^spec]: [Volume 1/2, RISC-V Spec](https://riscv.org/technical/specifications/)
+
+[^patterson]: [Computer Organization and Design - The Hardware/Software Interface: RISC-V Edition](https://www.cs.sfu.ca/~ashriram/Courses/CS295/assets/books/HandP_RISCV.pdf)
+
+[^sifive]: [An Introduction to the RISC-V Architecture (Online Slides by SiFive)](https://cdn2.hubspot.net/hubfs/3020607/An%20Introduction%20to%20the%20RISC-V%20Architecture.pdf)
